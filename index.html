@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Mi Mascota</title>
-<meta name="app-version" content="2.2.0">
+<meta name="app-version" content="2.2.1">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#2b2340">
 <meta name="description" content="Cuida a tu mascota y aprende las tablas de multiplicar jugando">
@@ -3147,6 +3147,7 @@ let CC=null;try{CC=JSON.parse(localStorage.getItem(CK)||'null');}catch(e){}
 if(cloudOn&&CLOUD_AUTO)CC=Object.assign({},CC||{},CLOUD_AUTO);
 let cloudSig=null,cloudBusy=false,cloudErr=false,cloudLast=0,cloudPending=false,cloudWarned=false;
 const cloudLinked=()=>!!(cloudOn&&CC&&CC.u&&CC.k);
+if(cloudLinked()&&S&&S.name&&!S.acct)S.acct=CC.u;   // este dispositivo ya estaba enlazado: la mascota es de esa cuenta
 function cloudStore(){try{localStorage.setItem(CK,JSON.stringify(CC));}catch(e){}}
 function progOf(s){let p=(s.level||1)*1000+(s.xp||0);const tg=s.tg||{};for(const g in tg)for(const t in tg[g]){const o=tg[g][t]||{};p+=(o.plays||0)*3+(o.perfect?5:0);}
   return Math.round(p+((s.owned||[]).length+(s.unlocked||[]).length+(s.achievements||[]).length)*20+((s.fut&&s.fut.saves)||0)*2+((s.bball&&s.bball.best)||0));}
@@ -3199,11 +3200,51 @@ $('#godBtn').onclick=()=>{
   if(S.sleeping)wake('¡Listo! Todo rellenado ☀️');
   sfx('level');clearTempFace();refreshFace();updateUI();save();toast('🔋 Todo rellenado (modo profe)');
 };
+/* Juntar dos progresos quedándose SIEMPRE con lo mayor. «a» pone la identidad (nombre, aspecto, monedas, ajustes); «b» solo aporta progreso. Nunca baja nada. */
+function mergeProg(a,b){
+  const m=JSON.parse(JSON.stringify(a)),x=b||{},mx=(p,q)=>Math.max(+p||0,+q||0);
+  const la=m.level||1,lb=x.level||1;
+  if(lb>la||(lb===la&&(x.xp||0)>(m.xp||0))){m.level=lb;m.xp=x.xp||0;}
+  m.tg=m.tg||{};
+  for(const g in (x.tg||{})){m.tg[g]=m.tg[g]||{};for(const t in x.tg[g]){const o=x.tg[g][t]||{},p=m.tg[g][t]||{};const q=Object.assign({},p,o,{plays:mx(p.plays,o.plays)});if(p.perfect||o.perfect)q.perfect=true;m.tg[g][t]=q;}}
+  ['owned','unlocked','achievements'].forEach(k=>{const st=new Set(m[k]||[]);(x[k]||[]).forEach(v=>st.add(v));m[k]=[...st];});
+  ['stats','fut','bball'].forEach(k=>{m[k]=m[k]||{};const xo=x[k]||{};for(const f in xo)if(typeof xo[f]==='number')m[k][f]=mx(m[k][f],xo[f]);});
+  m.rec=m.rec||{};
+  for(const kd in (x.rec||{})){m.rec[kd]=m.rec[kd]||{};for(const n in x.rec[kd]){const p=m.rec[kd][n],q=x.rec[kd][n];m.rec[kd][n]=p&&q?Math.min(p,q):(p||q);}}
+  if(x.tAt){m.tAt=m.tAt||{x:{},d:{}};['x','d'].forEach(c=>{m.tAt[c]=m.tAt[c]||{};for(const n in (x.tAt[c]||{}))m.tAt[c][n]=mx(m.tAt[c][n],x.tAt[c][n]);});}
+  ['mixPerfect','mixPerfectD','celebAll','celebHalf','celebAllD','celebHalfD','dipDone','gradMsg','tgMig'].forEach(k=>{if(x[k]&&!m[k])m[k]=x[k];});
+  if(x.week){if(!m.week)m.week=JSON.parse(JSON.stringify(x.week));else if(x.week.k===m.week.k)['xp','st','fb','bb'].forEach(f=>{m.week[f]=mx(m.week[f],x.week[f]);});}
+  return m;
+}
+// Une lo de la nube con lo de este dispositivo. Si el dispositivo es de la misma cuenta y es lo más reciente, manda su identidad; si no, manda la de la nube.
+function mergeIn(ro){
+  const mine=!!(S.acct&&CC&&S.acct===CC.u)&&(S.last||0)>(ro.last||0);
+  return mine?mergeProg(S,ro):mergeProg(ro,S);
+}
 async function cloudSync(o={}){
   if(!cloudLinked()||cloudBusy)return null;
-  cloudBusy=true;let r=null;
+  cloudBusy=true;let r=null,adoptedNow=false;
   try{
     const fresh=!S.name&&!o.force;   // mascota sin nacer: solo se descarga, nunca se sube
+    // Antes de subir nada se mira qué hay en la nube y se junta con este dispositivo, quedándose siempre con lo mayor
+    if(!fresh&&cloudSig===null&&!o.keep&&!o.force){
+      const pr=await cloudCall({a:'sync',u:CC.u,k:CC.k},false,o.ms);
+      cloudErr=false;
+      if(!pr||!pr.ok){
+        if(pr&&(pr.err==='login'||pr.err==='locked')){cloudErr=pr.err;if(!o.login&&!cloudWarned){cloudWarned=true;toast('☁️ No se pudo entrar en tu cuenta. Revisa Ajustes');}}
+        return pr;
+      }
+      if(pr.name&&CC.name!==pr.name){CC.name=pr.name;cloudStore();}
+      cloudGod=pr.mode==='todo';godShow();
+      if(pr.data){
+        let ro=null;try{ro=JSON.parse(pr.data);}catch(e){}
+        if(ro){
+          if(o.login||cloudAllowed()){cloudAdopt(mergeIn(ro));cloudSig=null;adoptedNow=true;cloudPending=false;if(!o.login)toast('☁️ Progreso cargado desde tu cuenta');}
+          else{cloudPending=true;return pr;}   // ahora hay un juego o un panel abierto: se junta más tarde, sin subir nada
+        }
+      }
+    }
+    if(CC&&S.acct!==CC.u)S.acct=CC.u;
     const sig=cloudSigOf(),dirty=!fresh&&(!!o.force||cloudSig===null||sig!==cloudSig);
     const body={a:'sync',u:CC.u,k:CC.k};
     if(dirty){
@@ -3223,21 +3264,25 @@ async function cloudSync(o={}){
     else if(r.data){
       const ro=JSON.parse(r.data),rp=progOf(ro),lp=progOf(S);
       if(rp>lp||fresh){
-        if(o.login||cloudAllowed()){cloudAdopt(ro);cloudPending=false;r.adopted=true;cloudLast=Date.now();if(!o.login)toast('☁️ Progreso cargado desde tu cuenta');}
+        if(o.login||cloudAllowed()){cloudAdopt(fresh?mergeProg(ro,{}):mergeIn(ro));if(!fresh)cloudSig=null;cloudPending=false;r.adopted=true;cloudLast=Date.now();if(!o.login)toast('☁️ Progreso cargado desde tu cuenta');}
         else cloudPending=true;
       }else if(rp<lp)cloudSig=null;   // lo de la nube es más antiguo: se sube en la próxima vuelta
       else{cloudSig=sig;cloudLast=Date.now();}
     }else{cloudSig=sig;}
     cloudGod=r.mode==='todo';godShow();
+    if(adoptedNow)r.adopted=true;
     return r;
   }catch(e){cloudErr=true;return r;}
   finally{cloudBusy=false;}
 }
 async function cloudLogin(u,k){
   CC={u:u.trim().toLowerCase(),k:k.trim().toLowerCase()};cloudSig=null;cloudWarned=false;
+  // si la mascota de este dispositivo es de OTRA cuenta (por ejemplo, un Chromebook compartido), no se mezcla: se empieza limpio
+  const bak=S,otra=!!(S.acct&&S.acct!==CC.u);
+  if(otra){S=defState();ensureNew();}
   const r=await cloudSync({login:true,ms:12000});
-  if(!r||!r.ok){CC=null;return r||{ok:false,err:'net'};}
-  cloudStore();return r;
+  if(!r||!r.ok){CC=null;if(otra)S=bak;return r||{ok:false,err:'net'};}
+  cloudStore();if(otra&&!S.name)setTimeout(()=>{try{welcome();}catch(e){}},300);return r;
 }
 function cloudStatus(){
   if(cloudErr==='login')return '⚠️ Usuario o clave no válidos. Sal y vuelve a entrar.';
