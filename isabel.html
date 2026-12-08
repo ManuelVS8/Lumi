@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Mi Mascota de Isabel</title>
-<meta name="app-version" content="2.2.1">
+<meta name="app-version" content="2.2.2">
 <link rel="manifest" href="manifest-isabel.json">
 <meta name="theme-color" content="#2b2340">
 <meta name="description" content="Cuida a tu mascota y aprende las tablas de multiplicar jugando">
@@ -553,7 +553,7 @@ svg.sick .cheek{fill:#9ccc65;opacity:.85}
       <div class="right">
         <button id="streakBtn" class="chip" aria-label="Racha">🔥 <b id="streak">0</b></button>
         <button id="badgeBtn" class="chip" aria-label="Distintivos">🏅 <b id="badges">0</b></button>
-        <button id="coinBtn" class="chip">🪙 <b id="coins">0</b></button>
+        <button id="coinBtn" class="chip">💰 <b id="coins">0</b></button>
         <button id="setBtn" class="chip" aria-label="Ajustes">⚙️</button>
       </div>
     </div>
@@ -601,13 +601,13 @@ svg.sick .cheek{fill:#9ccc65;opacity:.85}
         <g class="gas"><circle cx="38" cy="170" r="9"/><circle cx="30" cy="177" r="11"/><circle cx="40" cy="183" r="8"/><circle cx="26" cy="168" r="7"/></g>
         <text id="glassesEl" x="100" y="127" text-anchor="middle" font-size="74"></text>
         <text id="hatEl" x="100" y="60" text-anchor="middle" font-size="54"></text>
-        <text class="headfly hide" id="headFly" x="100" y="46" text-anchor="middle" font-size="22">🪰</text>
+        <text class="headfly hide" id="headFly" x="100" y="46" text-anchor="middle" font-size="22">🦟</text>
         <circle class="snotb" cx="107" cy="121" r="7"/>
         <g class="stink"><path d="M62 52 q-7 -9 0 -18 q7 -9 0 -18"/><path d="M100 36 q-7 -9 0 -18 q7 -9 0 -18"/><path d="M138 52 q-7 -9 0 -18 q7 -9 0 -18"/></g>
       </svg>
     </div></div></div>
-    <div id="poop"><span>💩</span><i>🪰</i><i>🪰</i></div>
-    <div id="flies"><span>🪰</span><span>🪰</span></div>
+    <div id="poop"><span>💩</span><i>🦟</i><i>🦟</i></div>
+    <div id="flies"><span>🦟</span><span>🦟</span></div>
     <div id="bubble" class="hidden"></div>
     <div id="fx"></div>
     <div id="water"></div>
@@ -741,12 +741,15 @@ const FOODS=[
   {e:'🥦',name:'Brócoli',price:12,food:28},{e:'🥛',name:'Leche',price:8,food:15},{e:'🥪',name:'Bocadillo',price:16,food:35},
   {e:'🍩',name:'Donut',price:12,food:8,fun:12,sweet:true},{e:'🍭',name:'Piruleta',price:8,food:5,fun:12,sweet:true}
 ];
+let lastBreadSig='';
+function breadState(){const wait=Math.ceil((BREAD_CD-(Date.now()-(S.breadAt||0)))/60000);return{show:S.coins<MIN_FOOD&&S.needs.hambre<97,wait,free:wait<=0||S.needs.hambre<10};}
+const breadSig=()=>{const b=breadState();return b.show+'|'+b.free+'|'+(b.free?0:b.wait);};
 const MIN_FOOD=Math.min(...FOODS.filter(f=>!f.sweet).map(f=>f.price)),BREAD_CD=60*60000;
 const ROOMS={
-  cocina:{name:'Cocina',icon:'🍳',decor:[['🪟',8,8,62],['🕰️',78,8,42],['🪴',3,58,56],['🧺',86,64,38]]},
-  bano:{name:'Baño',icon:'🛁',decor:[['🪞',10,10,56],['🚿',80,6,52],['🧴',5,64,40],['🦆',86,70,34]]},
-  dormitorio:{name:'Dormitorio',icon:'🛏️',decor:[['🖼️',10,10,48],['🪟',72,8,62],['🛏️',2,56,72],['🧸',84,64,44]]},
-  juegos:{name:'Juegos',icon:'🎮',decor:[['🎈',8,8,52],['🏆',80,10,44],['🧩',5,66,40],['🪀',86,68,36]]},
+  cocina:{name:'Cocina',icon:'🍳',decor:[['🏞️',8,8,62],['🕰️',78,8,42],['🌿',3,58,56],['🧺',86,64,38]]},
+  bano:{name:'Baño',icon:'🛁',decor:[['🧽',10,10,56],['🚿',80,6,52],['🧴',5,64,40],['🦆',86,70,34]]},
+  dormitorio:{name:'Dormitorio',icon:'🛏️',decor:[['🖼️',10,10,48],['🏞️',72,8,62],['🛏️',2,56,72],['🧸',84,64,44]]},
+  juegos:{name:'Juegos',icon:'🎮',decor:[['🎈',8,8,52],['🏆',80,10,44],['🧩',5,66,40],['🎲',86,68,36]]},
   estadio:{name:'Estadio',icon:'🏟️',decor:[['📣',4,8,38],['🚩',90,60,34],['⚽',6,70,34]]}
 };
 const VOICES=[
@@ -1124,22 +1127,23 @@ function renderActions(){
     return;
   }
   if(room==='cocina'){
-    if(S.coins<MIN_FOOD&&S.needs.hambre<97){
-      const wait=Math.ceil((BREAD_CD-(Date.now()-(S.breadAt||0)))/60000),b=document.createElement('button');b.className='food';
+    const bs=breadState();lastBreadSig=breadSig();
+    if(bs.show){
+      const wait=bs.wait,b=document.createElement('button');b.className='food';
       b.title='Pan de emergencia';
-      if(wait>0){b.style.opacity='.55';b.innerHTML=`<span class="fe">🍞</span><span class="price">en ${wait} min</span>`;b.onclick=()=>{sfx('bad');toast(`🍞 El pan de emergencia estará listo en ${wait} min. ¡Gana monedas en Juegos!`);};}
+      if(!bs.free){b.style.opacity='.55';b.innerHTML=`<span class="fe">🍞</span><span class="price">en ${wait} min</span>`;b.onclick=()=>{sfx('bad');toast(`🍞 El pan de emergencia estará listo en ${wait} min. ¡Gana monedas en Juegos!`);};}
       else{b.innerHTML=`<span class="fe">🍞</span><span class="price">¡Gratis!</span>`;b.onclick=()=>{if(busy)return;S.breadAt=Date.now();feed({e:'🍞',name:'Pan',price:0,food:25},b);setTimeout(renderActions,50);};}
       a.appendChild(b);
     }
     FOODS.forEach(f=>{const b=document.createElement('button');b.className='food'+(f.sweet?' sweet':'');b.title=f.name;
-      b.innerHTML=`<span class="fe">${f.e}</span><span class="price">🪙 ${f.price}</span>`;b.onclick=()=>feed(f,b);a.appendChild(b);});
+      b.innerHTML=`<span class="fe">${f.e}</span><span class="price">💰 ${f.price}</span>`;b.onclick=()=>feed(f,b);a.appendChild(b);});
   }else if(room==='bano'){
     a.classList.add('fit');
-    a.innerHTML=`<button class="act ${soapOn?'on':''}" id="soapBtn">🧼<span>Jabón${soapPaid?'':' · 🪙'+SOAP_PRICE}</span></button><button class="act" id="showerBtn">🚿<span>Ducha</span></button><div class="hint">${soapOn?'Frota con el dedo o el ratón':'Usa el jabón y luego la ducha'}</div>`;
+    a.innerHTML=`<button class="act ${soapOn?'on':''}" id="soapBtn">🧼<span>Jabón${soapPaid?'':' · 💰'+SOAP_PRICE}</span></button><button class="act" id="showerBtn">🚿<span>Ducha</span></button><div class="hint">${soapOn?'Frota con el dedo o el ratón':'Usa el jabón y luego la ducha'}</div>`;
     $('#soapBtn').onclick=toggleSoap;$('#showerBtn').onclick=shower;
   }else if(room==='dormitorio'){
     a.classList.add('fit');
-    a.innerHTML=`<button class="act ${S.sleeping?'on':''}" id="lampBtn">${S.sleeping?'💡<span>Encender luz</span>':'🌙<span>Apagar luz</span>'}</button><button class="act" id="pilaBtn">🔋<span>Pila · 🪙${PILA_PRICE}</span></button><button class="act" id="classBtn">🤫<span>Modo silencio</span></button><button class="act" id="wardBtn">👕<span>Armario</span></button>`;
+    a.innerHTML=`<button class="act ${S.sleeping?'on':''}" id="lampBtn">${S.sleeping?'💡<span>Encender luz</span>':'🌙<span>Apagar luz</span>'}</button><button class="act" id="pilaBtn">🔋<span>Pila · 💰${PILA_PRICE}</span></button><button class="act" id="classBtn">🤫<span>Modo silencio</span></button><button class="act" id="wardBtn">👕<span>Armario</span></button>`;
     $('#pilaBtn').onclick=usePila;
     $('#classBtn').onclick=enterClass;
     $('#lampBtn').onclick=toggleLamp;$('#wardBtn').onclick=()=>openShop('munecos');
@@ -1184,7 +1188,7 @@ function touchPet(p){
 function usePila(){
   if(busy)return;
   if(S.needs.energia>=95){say('¡Ya tengo mucha energía! 😄');sfx('bad');return;}
-  if(S.coins<PILA_PRICE){toast(`Te faltan ${PILA_PRICE-S.coins} monedas 🪙 · ¡Gana más en Juegos!`);sfx('bad');return;}
+  if(S.coins<PILA_PRICE){toast(`Te faltan ${PILA_PRICE-S.coins} monedas 💰 · ¡Gana más en Juegos!`);sfx('bad');return;}
   S.coins-=PILA_PRICE;S.needs.energia=100;S.tiredSaid=0;sfx('level');fxPet('⚡',100,40);
   say('¡Energía al máximo! 🔋',2400);toast('🔋 Pila puesta: energía al máximo');updateUI();save();renderActions();
 }
@@ -1219,7 +1223,7 @@ function toggleSoap(){
   if(busy)return;
   if(!soapOn&&S.needs.higiene>=99){say('¡Ya estoy limpio! ✨');return;}
   if(!soapOn&&!soapPaid){
-    if(S.coins<SOAP_PRICE){toast(`El jabón cuesta ${SOAP_PRICE} 🪙. ¡Gana más en Juegos! 🎮`);sfx('bad');return;}
+    if(S.coins<SOAP_PRICE){toast(`El jabón cuesta ${SOAP_PRICE} 💰. ¡Gana más en Juegos! 🎮`);sfx('bad');return;}
     S.coins-=SOAP_PRICE;soapPaid=true;sfx('coin');updateUI();save();
   }
   soapOn=!soapOn;sfx('click');renderActions();
@@ -1318,7 +1322,7 @@ function classLoop(t){
   else if(c.awake&&c.quiet>4)noiseSleep();
   if(!c.awake){
     c.silent+=dt;c.run+=dt;c.coinAcc+=dt;if(c.run>S.stats.silentBest)S.stats.silentBest=Math.floor(c.run);
-    if(c.coinAcc>=60){c.coinAcc-=60;S.coins++;sfx('coin');fxPet('+1 🪙',100,40);updateUI();save();}
+    if(c.coinAcc>=60){c.coinAcc-=60;S.coins++;sfx('coin');fxPet('+1 💰',100,40);updateUI();save();}
   }
   $('#classStats').textContent=`🤫 Silencio ${mmss(c.silent)} · 😠 Despertares ${c.wakes}`;
   requestAnimationFrame(classLoop);
@@ -1416,7 +1420,7 @@ function markDaily(){
   const today=dayKey();if(S.streak.last===today)return;
   S.streak.n=S.streak.last===dayKey(-1)?S.streak.n+1:1;S.streak.last=today;
   const bonus=Math.min(20,4+S.streak.n);earn(bonus);
-  toast(`🔥 Reto del día · Racha de ${S.streak.n} ${S.streak.n===1?'día':'días'} · +${bonus} 🪙`);
+  toast(`🔥 Reto del día · Racha de ${S.streak.n} ${S.streak.n===1?'día':'días'} · +${bonus} 💰`);
 }
 function miss(key){S.mistakes[key]=Math.min(6,(S.mistakes[key]||0)+2);}
 function hit(key){if(S.mistakes[key]){S.mistakes[key]--;if(S.mistakes[key]<=0)delete S.mistakes[key];}}
@@ -1430,7 +1434,7 @@ const weakFacts=(op='x')=>Object.entries(S.mistakes).filter(([k])=>k.startsWith(
 const ACHS=[
   {id:'first',e:'🌟',name:'Primer distintivo',desc:'Domina tu primera tabla 🏅',test:()=>nTables()>=1},
   {id:'combo10',e:'⚔️',name:'Ninja veloz',desc:'10 cortes seguidos sin fallar',test:()=>S.stats.bestCombo>=10},
-  {id:'combo25',e:'🥷',name:'Maestro ninja',desc:'25 cortes seguidos sin fallar',test:()=>S.stats.bestCombo>=25},
+  {id:'combo25',e:'🐱',name:'Maestro ninja',desc:'25 cortes seguidos sin fallar',test:()=>S.stats.bestCombo>=25},
   {id:'mezcla',e:'🥇',name:'Rey de las tablas',desc:'Todas las tablas (2–9) juntas sin fallos',test:()=>S.mixPerfect},
   {id:'pro',e:'⚡',name:'Rayo de las tablas',desc:'Una tabla perfecta en «Escribe» modo pro',test:()=>(S.stats.proPerfect||0)>=1},
   {id:'chef',e:'🥦',name:'Comida sana',desc:'Da 20 comidas sanas',test:()=>S.stats.healthy>=20},
@@ -1447,7 +1451,7 @@ const ACHS=[
   {id:'leyenda',e:'🌟',name:'Leyenda',desc:'Domina todas las tablas × y ÷',test:()=>allMasterD()}
 ];
 function checkAchievements(){
-  ACHS.forEach(a=>{if(!S.achievements.includes(a.id)&&a.test()){S.achievements.push(a.id);earn(10);toast(`🏆 Logro: ${a.e} ${a.name} · +10 🪙`);sfx('badge');jump();}});
+  ACHS.forEach(a=>{if(!S.achievements.includes(a.id)&&a.test()){S.achievements.push(a.id);earn(10);toast(`🏆 Logro: ${a.e} ${a.name} · +10 💰`);sfx('badge');jump();}});
   save();updateUI();
 }
 
@@ -1473,7 +1477,7 @@ function getDaily(){
 const dailyText=d=>`${GSHORT[d.base].split(' ')[0]} ${d.op==='d'?'÷':'×'}${d.n}`;
 function renderDaily(){
   const el=$('#dailyChip');if(!el)return;const d=getDaily();
-  el.innerHTML=d.done?'✅ Reto de hoy superado':`🎯 Reto: ${dailyText(d)} · 🪙×2`;el.classList.toggle('done',!!d.done);
+  el.innerHTML=d.done?'✅ Reto de hoy superado':`🎯 Reto: ${dailyText(d)} · 💰×2`;el.classList.toggle('done',!!d.done);
 }
 function startDaily(){
   const d=getDaily(),kind=pk(d.base,d.op),opt={mode:'table',n:d.n,ts:[d.n],op:d.op,kind,pro:d.base==='write'?S.wSpeed==='pro':false};
@@ -1485,7 +1489,7 @@ function openDaily(){
   const d=getDaily(),nm=d.op==='d'?`dividir entre ${d.n}`:`la tabla del ${d.n}`;
   openPanel(`<div class="ghead"><b>🎯 Reto del día</b><button class="x" data-x>✕</button></div>
     <div class="sub" style="text-align:center;font-size:19px">${d.done?'✅ ¡Ya has superado el reto de hoy! Mañana habrá otro.':`Juega a <b>${GNAME[d.base]}</b> con <b>${nm}</b> y consigue al menos ⭐⭐.`}</div>
-    ${d.done?'':`<div class="sub" style="text-align:center">🎁 Premio: <b>monedas ×2</b> en esa partida + <b>${DAILY_BONUS} 🪙</b> extra</div>`}
+    ${d.done?'':`<div class="sub" style="text-align:center">🎁 Premio: <b>monedas ×2</b> en esa partida + <b>${DAILY_BONUS} 💰</b> extra</div>`}
     <div class="btns">${d.done?'<button class="btn primary" data-x>Vale</button>':'<button class="btn primary" id="dGo">▶ Jugar el reto</button>'}</div>`);
   if(!d.done)$('#dGo').onclick=()=>{sfx('pop');startDaily();};
 }
@@ -1495,7 +1499,7 @@ function dailyCheck(r){
   const o=r.meta.opt;if(r.meta.kind!==pk(d.base,d.op)||o.mode!=='table'||o.n!==d.n)return null;
   if(r.ratio<.7)return'🎯 Reto del día: consigue al menos ⭐⭐ para superarlo. ¡Inténtalo otra vez!';
   d.done=true;const extra=r.coins+DAILY_BONUS;r.coins+=extra;
-  return`🎯 ¡Reto del día superado! Monedas ×2 y +${DAILY_BONUS} 🪙 (+${extra} 🪙 en total)`;
+  return`🎯 ¡Reto del día superado! Monedas ×2 y +${DAILY_BONUS} 💰 (+${extra} 💰 en total)`;
 }
 function nextOf(opt,perfect,start){
   if(!perfect||opt.mode!=='table'||opt.n>=TMAX)return null;const m=opt.n+1;
@@ -1510,7 +1514,7 @@ function finishGame(r){
   const ratio=r.ratio,stars=ratio>=.99?'⭐⭐⭐':ratio>=.7?'⭐⭐':ratio>=.4?'⭐':'';
   const msg=ratio>=.99?'¡Perfecto!':ratio>=.7?'¡Muy bien!':ratio>=.4?'¡Bien hecho!':'¡Sigue practicando!';
   openPanel(`<div class="result"><div class="ptitle">${r.title}</div><div class="stars">${stars}</div><div class="reward">${msg}</div><div>${r.detail}</div>
-    ${r.badge?`<div class="badge">${r.badge}</div>`:''}${dmsg?`<div class="badge daily">${dmsg}</div>`:''}${pmsg?`<div class="badge daily">${pmsg}</div>`:''}${r.note?`<div class="sub">${r.note}</div>`:''}<div class="reward">+${r.coins} 🪙 · +${r.xp} XP</div>
+    ${r.badge?`<div class="badge">${r.badge}</div>`:''}${dmsg?`<div class="badge daily">${dmsg}</div>`:''}${pmsg?`<div class="badge daily">${pmsg}</div>`:''}${r.note?`<div class="sub">${r.note}</div>`:''}<div class="reward">+${r.coins} 💰 · +${r.xp} XP</div>
     <div class="rbtns"><button class="btn ${r.next?'':'primary wide'}" id="again">🔁 Repetir</button>${r.next?`<button class="btn primary" id="gNext">${r.next.label||'⏭️ Tabla del '+r.next.n}</button>`:''}${r.menu?`<button class="btn" id="gMenu">${r.menuLabel||'📋 Elegir tabla'}</button>`:''}<button class="btn ${r.menu?'':'wide'}" data-x>Volver</button></div></div>`,'',r.menu||null);
   sfx(r.badge?'badge':ratio>=.7?'level':'ok');
   $('#again').onclick=()=>tryPlay(r.again);
@@ -1541,14 +1545,14 @@ function openPicker(base){
     const kind=pk(base,op),info=GINFO[base],open=openTs(kind),weak=weakFacts(op),O=OPS[op];
     const infoTxt=()=>{const a=[...sel].sort((x,y)=>x-y);
       if(!a.length)return'👆 Elige una tabla para dominarla (o varias para repasar)';
-      if(a.length===1){const n=a[0],nm=op==='d'?`Dividir entre ${n}`:`Tabla del ${n}`;return tDone(kind,n)?`${nm} · ya dominada 🏅 · 🪙 a la mitad`:`${nm} · hazla sin fallos para dominarla${n<TMAX?` y desbloquear la del ${n+1} 🔓`:' 🏅'}`;}
+      if(a.length===1){const n=a[0],nm=op==='d'?`Dividir entre ${n}`:`Tabla del ${n}`;return tDone(kind,n)?`${nm} · ya dominada 🏅 · 💰 a la mitad`:`${nm} · hazla sin fallos para dominarla${n<TMAX?` y desbloquear la del ${n+1} 🔓`:' 🏅'}`;}
       if(open.length===ALLT.length&&a.length===ALLT.length)return`Todas las tablas ${O.sym} (2–9) · sin fallos ganas la medalla 🥇`;
       return`${a.length} tablas mezcladas: ${a.map(n=>O.sym+n).join(' ')}`;};
     openPanel(`<div class="ghead"><b>${info.t}</b><button class="x" data-x>✕</button></div>
       ${opSegHTML(op)}
       <div class="sub">${info.d}${op==='d'?' Ahora con <b>divisiones</b>: 56 ÷ 7 = 8.':''} Elige <b>una tabla</b> para dominarla y desbloquear la siguiente, o junta <b>varias</b> o <b>todas</b>. Cuanto más alta la tabla, más monedas (las ya dominadas dan la mitad).</div>
-      ${base==='write'?`<div class="seg" id="pSpeed"><button data-s="normal" class="${S.wSpeed!=='pro'?'on':''}">🐢 Normal<br><small>5 segundos</small></button><button data-s="pro" class="${S.wSpeed==='pro'?'on':''}">⚡ Pro<br><small>3 segundos · 🪙×2</small></button></div>`:''}
-      <div class="tpick">${ALLT.map(n=>{const o=tOpen(kind,n),on=sel.has(n);return`<button class="tp ${on?'on':''} ${o?'':'lock'} ${tDone(kind,n)?'gold':''}${rustCls(kind,n)}" data-n="${n}">${on?'<span class="ck">✔</span>':''}<b>${O.sym}${n}</b><small>${o?(tDone(kind,n)?recE(kind,n)+' ':'')+'🪙'+earnRate(kind,n):'🔒'}</small></button>`;}).join('')}</div>
+      ${base==='write'?`<div class="seg" id="pSpeed"><button data-s="normal" class="${S.wSpeed!=='pro'?'on':''}">🐢 Normal<br><small>5 segundos</small></button><button data-s="pro" class="${S.wSpeed==='pro'?'on':''}">⚡ Pro<br><small>3 segundos · 💰×2</small></button></div>`:''}
+      <div class="tpick">${ALLT.map(n=>{const o=tOpen(kind,n),on=sel.has(n);return`<button class="tp ${on?'on':''} ${o?'':'lock'} ${tDone(kind,n)?'gold':''}${rustCls(kind,n)}" data-n="${n}">${on?'<span class="ck">✔</span>':''}<b>${O.sym}${n}</b><small>${o?(tDone(kind,n)?recE(kind,n)+' ':'')+'💰'+earnRate(kind,n):'🔒'}</small></button>`;}).join('')}</div>
       <div class="pickbar"><button class="btn" id="pAll">✅ Todas</button><button class="btn" id="pNone">Ninguna</button><button class="btn" id="pRev" ${weak.length?'':'disabled'}>🔁 Repaso${weak.length?` (${weak.length})`:''}</button></div>
       <div class="pickinfo">${infoTxt()}</div>
       <div class="btns"><button class="btn primary" id="pGo" ${sel.size?'':'disabled'}>▶ Empezar</button></div>`);
@@ -1643,7 +1647,7 @@ function startNinja(opt){
       const[n,k]=cur(),rate=earnRate(kind,n);
       g.answered=true;g.hits++;g.coins+=rate;g.combo++;hit(O.key(n,k));
       S.stats.bestCombo=Math.max(S.stats.bestCombo,g.combo);
-      sfx('ok');popText(`+${rate} 🪙`,f.x,f.y-f.r,'#7dffb0');
+      sfx('ok');popText(`+${rate} 💰`,f.x,f.y-f.r,'#7dffb0');
       if(g.combo>=3&&g.combo%5===0)popText(`🔥 ¡${g.combo} seguidos!`,W/2,H*.3,'#ffd447');
       g.fruits.forEach(o=>o.ghost=true);info();
       setTimeout(()=>{if(game===g&&g.running)next();},750);
@@ -1664,7 +1668,7 @@ function startNinja(opt){
     g.running=false;window.removeEventListener('resize',size);
     const perfect=g.errors===0,{bonus,badge}=tableResult(opt,perfect);
     finishGame({title:`⚔️ ${title}`,ratio:g.base/(g.base+g.errors),
-      detail:`Aciertos: ${g.hits} · Errores: ${g.errors}${bonus?` · Bonus sin fallos: +${bonus} 🪙`:''}`,
+      detail:`Aciertos: ${g.hits} · Errores: ${g.errors}${bonus?` · Bonus sin fallos: +${bonus} 💰`:''}`,
       note:g.errors?'🔁 Las operaciones falladas se guardan en Repaso.':'',
       coins:g.coins+bonus,fun:12,xp:10+(perfect?10:0),badge,meta:{kind,opt},again:()=>startNinja(opt),next:nextOf(opt,perfect,o=>startNinja(o)),menu:()=>openPicker('ninja')});
   }
@@ -1747,7 +1751,7 @@ function startWrite(opt){
   function answer(timeout){
     g.lock=true;cancelAnimationFrame(g.raf);
     const[n,k]=g.facts[g.i],a=O.a(n,k),key=O.key(n,k),ok=!timeout&&+g.ans===a;
-    if(ok){const c=earnRate(kind,n)*(pro?2:1);g.hits++;g.coins+=c;hit(key);sfx('ok');$('#wAns').className='wans ok';$('#wMsg').innerHTML=`✅ ¡Bien! +${c} 🪙`;}
+    if(ok){const c=earnRate(kind,n)*(pro?2:1);g.hits++;g.coins+=c;hit(key);sfx('ok');$('#wAns').className='wans ok';$('#wMsg').innerHTML=`✅ ¡Bien! +${c} 💰`;}
     else{
       g.errors++;miss(key);if(!g.retried.has(key)){g.retried.add(key);g.facts.push([n,k]);}
       sfx('bad');$('#wAns').className='wans bad';if(timeout&&!g.ans)$('#wAns').innerHTML='⏰';
@@ -1764,7 +1768,7 @@ function startWrite(opt){
     stop();const perfect=g.errors===0,r=tableResult(opt,perfect),bonus=r.bonus*(pro?2:1);
     if(perfect&&pro&&opt.mode==='table')S.stats.proPerfect=(S.stats.proPerfect||0)+1;
     finishGame({title:`✍️ ${title}${pro?' · ⚡ Pro':''}`,ratio:g.base/(g.base+g.errors),
-      detail:`Aciertos: ${g.hits} · Errores: ${g.errors}${bonus?` · Bonus sin fallos: +${bonus} 🪙`:''}`,
+      detail:`Aciertos: ${g.hits} · Errores: ${g.errors}${bonus?` · Bonus sin fallos: +${bonus} 💰`:''}`,
       note:g.errors?'🔁 Las operaciones falladas se guardan en Repaso.':'',
       coins:g.coins+bonus,fun:12,xp:10+(perfect?10:0),badge:r.badge,meta:{kind,opt},again:()=>startWrite(opt),next:nextOf(opt,perfect,o=>startWrite(o)),menu:()=>openPicker('write')});
   }
@@ -1779,8 +1783,8 @@ function openCatch(){
     openPanel(`<div class="ghead"><b>🔢 Atrapa números</b><button class="x" data-x>✕</button></div>
       ${opSegHTML(op)}
       <div class="sub">${op==='x'?'Elige una tabla. Caerán números: atrapa solo los de esa tabla y deja caer los demás.':'Elige una tabla. Arriba saldrá una división: atrapa su resultado y deja caer los demás números.'} Tienes 3 vidas ❤️. Atrapa los 10 sin fallar para dominar la tabla.</div>
-      <div class="tpick">${ALLT.map(t=>{const o=tOpen(kind,t),on=t===n;return`<button class="tp ${on?'on':''} ${o?'':'lock'} ${tDone(kind,t)?'gold':''}${rustCls(kind,t)}" data-n="${t}">${on?'<span class="ck">✔</span>':''}<b>${O.sym}${t}</b><small>${o?(tDone(kind,t)?recE(kind,t)+' ':'')+'🪙'+earnRate(kind,t):'🔒'}</small></button>`;}).join('')}</div>
-      <div class="pickinfo">${n?(op==='x'?`Tabla del ${n}: ${[1,2,3].map(k=>n*k).join(', ')}… hasta ${n*10}`:`Dividir entre ${n}: ${n*3} ÷ ${n}, ${n*7} ÷ ${n}…`)+(tDone(kind,n)?' · ya dominada 🏅 · 🪙 a la mitad':''):'👆 Elige una tabla'}</div>
+      <div class="tpick">${ALLT.map(t=>{const o=tOpen(kind,t),on=t===n;return`<button class="tp ${on?'on':''} ${o?'':'lock'} ${tDone(kind,t)?'gold':''}${rustCls(kind,t)}" data-n="${t}">${on?'<span class="ck">✔</span>':''}<b>${O.sym}${t}</b><small>${o?(tDone(kind,t)?recE(kind,t)+' ':'')+'💰'+earnRate(kind,t):'🔒'}</small></button>`;}).join('')}</div>
+      <div class="pickinfo">${n?(op==='x'?`Tabla del ${n}: ${[1,2,3].map(k=>n*k).join(', ')}… hasta ${n*10}`:`Dividir entre ${n}: ${n*3} ÷ ${n}, ${n*7} ÷ ${n}…`)+(tDone(kind,n)?' · ya dominada 🏅 · 💰 a la mitad':''):'👆 Elige una tabla'}</div>
       <div class="btns"><button class="btn" id="cRev" ${weak.length?'':'disabled'}>🔁 Repaso${weak.length?` (${weak.length})`:''}</button><button class="btn primary" id="cGo" ${n?'':'disabled'}>▶ Empezar</button></div>`);
     bindOpSeg(op,o=>{op=o;n=null;draw();});
     $$('#panel .tp').forEach(b=>b.onclick=()=>{const t=+b.dataset.n;
@@ -1811,7 +1815,7 @@ function startCatch(n){
     g.items.forEach(it=>it.el.remove());g.items=[];
     const perfect=win&&g.errors===0,r=tableResult({mode:'table',n,kind:'catch'},perfect);
     setTimeout(()=>{if(game!==g)return;finishGame({title:`🔢 Atrapa · Tabla del ${n}`,ratio:perfect?1:Math.max(0,Math.min(.98,g.caught/10-g.errors*.1)),
-      detail:`Atrapados: ${g.caught} de 10 · Fallos: ${g.errors}${win?'':' · 💔 Te quedaste sin vidas'}${r.bonus?` · Bonus sin fallos: +${r.bonus} 🪙`:''}`,
+      detail:`Atrapados: ${g.caught} de 10 · Fallos: ${g.errors}${win?'':' · 💔 Te quedaste sin vidas'}${r.bonus?` · Bonus sin fallos: +${r.bonus} 💰`:''}`,
       coins:g.coins+r.bonus,fun:15,xp:10+(perfect?10:0),badge:r.badge,meta:{kind:'catch',opt:{mode:'table',n,op:'x'}},again:()=>startCatch(n),next:perfect&&n<TMAX?{n:n+1,go:()=>startCatch(n+1)}:null,menu:openCatch});},win?300:900);
   }
   function loop(t){
@@ -1833,7 +1837,7 @@ function startCatch(n){
       const it=g.items[i];it.y+=it.sp*dt;it.el.style.transform=`translate(${it.x-27}px,${it.y}px)`;
       if(it.y+50>=top&&it.y<H-30&&Math.abs(it.x-cx)<46){
         it.el.remove();g.items.splice(i,1);
-        if(it.good){const c=earnRate('catch',n);g.caught++;g.coins+=c;sfx('coin');pop(`+${c} 🪙`,it.x,top-10,'#2fbf71');hud();if(g.caught>=10){end(true);return;}}
+        if(it.good){const c=earnRate('catch',n);g.caught++;g.coins+=c;sfx('coin');pop(`+${c} 💰`,it.x,top-10,'#2fbf71');hud();if(g.caught>=10){end(true);return;}}
         else{sfx('bad');pop(`✗ ${it.v}`,it.x,top-10,'#ef5350');lose();if(!g.running)return;}
       }else if(it.y>H){
         it.el.remove();g.items.splice(i,1);
@@ -1871,7 +1875,7 @@ function startCatchQ(opt){
     if(!g.running)return;g.running=false;window.removeEventListener('keydown',g.key);clearItems();
     const perfect=win&&g.errors===0,r=table?tableResult({mode:'table',n:opt.n,kind},perfect):{bonus:0,badge:null};
     setTimeout(()=>{if(game!==g)return;finishGame({title:`🔢 Atrapa · ${title}`,ratio:perfect?1:Math.max(0,Math.min(.98,g.caught/total-g.errors*.1)),
-      detail:`Atrapados: ${g.caught} de ${total} · Fallos: ${g.errors}${win?'':' · 💔 Te quedaste sin vidas'}${r.bonus?` · Bonus sin fallos: +${r.bonus} 🪙`:''}`,
+      detail:`Atrapados: ${g.caught} de ${total} · Fallos: ${g.errors}${win?'':' · 💔 Te quedaste sin vidas'}${r.bonus?` · Bonus sin fallos: +${r.bonus} 💰`:''}`,
       note:g.errors?'🔁 Las operaciones falladas se guardan en Repaso.':'',
       coins:g.coins+r.bonus,fun:15,xp:10+(perfect?10:0),badge:r.badge,meta:{kind,opt},again:()=>startCatchQ(opt),
       next:table&&perfect&&opt.n<TMAX?{n:opt.n+1,go:()=>startCatchQ(Object.assign({},opt,{n:opt.n+1}))}:null,menu:openCatch});},win?300:900);
@@ -1896,7 +1900,7 @@ function startCatchQ(opt){
       const it=g.items[i];it.y+=it.sp*dt;it.el.style.transform=`translate(${it.x-27}px,${it.y}px)`;
       if(it.y+50>=top&&it.y<H-30&&Math.abs(it.x-cx)<46){
         it.el.remove();g.items.splice(i,1);
-        if(it.good){const fc=curF(),c=earnRate(kind,fc[0]);hit(O.key(fc[0],fc[1]));g.caught++;g.coins+=c;sfx('coin');pop(`+${c} 🪙`,it.x,top-10,'#2fbf71');
+        if(it.good){const fc=curF(),c=earnRate(kind,fc[0]);hit(O.key(fc[0],fc[1]));g.caught++;g.coins+=c;sfx('coin');pop(`+${c} 💰`,it.x,top-10,'#2fbf71');
           g.fi++;clearItems();g.since=0;g.slot=Math.floor(Math.random()*3);hud();showQ();g.spawn=.5;if(g.fi>=total){end(true);return;}break;}
         else{sfx('bad');pop(`✗ ${it.v}`,it.x,top-10,'#ef5350');lose();if(!g.running)return;}
       }else if(it.y>H){
@@ -1919,9 +1923,9 @@ function openArmy(){
     openPanel(`<div class="ghead"><b>🛡️ Ejército de tablas</b><button class="x" data-x>✕</button></div>
       ${opSegHTML(op)}
       <div class="sub">Toca el <b>carril</b> con el resultado correcto para que tu ejército pase por esa puerta. Cada acierto suma soldados (¡más con racha 🔥!) y cada fallo los reduce. Al final, vence al monstruo con más soldados que él. Sin fallos dominas la tabla.</div>
-      <div class="seg" id="aSpeed"><button data-s="normal" class="${pro?'':'on'}">🐢 Normal<br><small>4 segundos</small></button><button data-s="pro" class="${pro?'on':''}">⚡ Pro<br><small>2,5 segundos · 🪙×2</small></button></div>
-      <div class="tpick">${ALLT.map(t=>{const o=tOpen(kind,t),on=t===n;return`<button class="tp ${on?'on':''} ${o?'':'lock'} ${tDone(kind,t)?'gold':''}${rustCls(kind,t)}" data-n="${t}">${on?'<span class="ck">✔</span>':''}<b>${O.sym}${t}</b><small>${o?(tDone(kind,t)?recE(kind,t)+' ':'')+'🪙'+earnRate(kind,t):'🔒'}</small></button>`;}).join('')}</div>
-      <div class="pickinfo">${n?`${op==='d'?`Dividir entre ${n}`:`Tabla del ${n}`}${tDone(kind,n)?' · ya dominada 🏅 · 🪙 a la mitad':n<TMAX?` · hazla sin fallos y desbloquea la del ${n+1} 🔓`:''}`:'👆 Elige una tabla'}</div>
+      <div class="seg" id="aSpeed"><button data-s="normal" class="${pro?'':'on'}">🐢 Normal<br><small>4 segundos</small></button><button data-s="pro" class="${pro?'on':''}">⚡ Pro<br><small>2,5 segundos · 💰×2</small></button></div>
+      <div class="tpick">${ALLT.map(t=>{const o=tOpen(kind,t),on=t===n;return`<button class="tp ${on?'on':''} ${o?'':'lock'} ${tDone(kind,t)?'gold':''}${rustCls(kind,t)}" data-n="${t}">${on?'<span class="ck">✔</span>':''}<b>${O.sym}${t}</b><small>${o?(tDone(kind,t)?recE(kind,t)+' ':'')+'💰'+earnRate(kind,t):'🔒'}</small></button>`;}).join('')}</div>
+      <div class="pickinfo">${n?`${op==='d'?`Dividir entre ${n}`:`Tabla del ${n}`}${tDone(kind,n)?' · ya dominada 🏅 · 💰 a la mitad':n<TMAX?` · hazla sin fallos y desbloquea la del ${n+1} 🔓`:''}`:'👆 Elige una tabla'}</div>
       <div class="btns"><button class="btn" id="aRev" ${weak.length?'':'disabled'}>🔁 Repaso${weak.length?` (${weak.length})`:''}</button><button class="btn primary" id="aGo" ${n?'':'disabled'}>▶ Empezar</button></div>`);
     bindOpSeg(op,o=>{op=o;n=null;draw();});
     $$('#aSpeed button').forEach(b=>b.onclick=()=>{S.aSpeed=b.dataset.s;sfx('click');save();draw();});
@@ -1994,7 +1998,7 @@ function startArmy(arg){
     if(ok){
       hit(key);g.right++;g.streak++;const gain=armyGain(g.streak),c=earnRate(kind,d.dn)*(pro?2:1);
       g.army+=gain;g.coins+=c;g.res.push(1);sfx('coin');
-      fx(`+${gain} 👥`,x,y-70*U,'#1b9e4b',30);fx(`+${c} 🪙`,x,y-100*U,'#d99a00',20);
+      fx(`+${gain} 👥`,x,y-70*U,'#1b9e4b',30);fx(`+${c} 💰`,x,y-100*U,'#d99a00',20);
       if(g.streak>=3)fx(`🔥 ¡Racha de ${g.streak}!`,W/2,H*.42,'#ff7a00',26);
       burst(x,y-20*U,['#ffd54f','#66bb6a','#ffffff','#4fc3f7'],18);
       g.flash='#2fbf71';g.flashT=.25;g.banner={txt:`${O.q(d.dn,d.k)} = ${d.a} ✔`,bg:'rgba(31,158,75,.92)'};g.gap=.35;
@@ -2011,7 +2015,7 @@ function startArmy(arg){
     const perfect=win&&g.errors===0,r=table?tableResult({mode:'table',n,kind},perfect):{bonus:0,badge:null};
     setTimeout(()=>{if(game!==g)return;finishGame({title:`🛡️ Ejército · ${title}${pro?' ⚡':''}`,meta:{kind,opt},
       ratio:perfect?1:win?Math.max(.7,.95-g.errors*.1):Math.min(.6,.25+g.right*.04),
-      detail:`Puertas acertadas: ${g.right} de 10 · Fallos: ${g.errors}<br>${win?'🏆 ¡Venciste al monstruo!':'👹 El monstruo era más fuerte'} (${g.fin} soldados contra ${ARMY_HP})${r.bonus?`<br>Bonus sin fallos: +${r.bonus} 🪙`:''}`,
+      detail:`Puertas acertadas: ${g.right} de 10 · Fallos: ${g.errors}<br>${win?'🏆 ¡Venciste al monstruo!':'👹 El monstruo era más fuerte'} (${g.fin} soldados contra ${ARMY_HP})${r.bonus?`<br>Bonus sin fallos: +${r.bonus} 💰`:''}`,
       note:g.errors?'Las multiplicaciones falladas pasan al 🔁 Repaso de Tablas ninja y Escribe.':'',
       coins:g.coins+r.bonus,fun:15,xp:10+(perfect?10:0)+(win?3:0),badge:r.badge,again:()=>startArmy(opt),next:table&&perfect&&n<TMAX?{n:n+1,go:()=>startArmy(Object.assign({},opt,{n:n+1}))}:null,menu:openArmy});},1300);
   }
@@ -2423,7 +2427,7 @@ function makeReport(){
   T('📊 Informe de progreso · Mi Mascota',50,58,40,'800','#fff');
   {let nf=44;x.font=`800 ${nf}px ${SANS}`;while(x.measureText(S.kidName||'').width>W-100&&nf>24){nf-=2;x.font=`800 ${nf}px ${SANS}`;}T(S.kidName||'',50,120,nf,'800','#ffd23f');}
   T(new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long',year:'numeric'}),50,165,26,'500','#e8e0ff');
-  const chips=[`🐾 ${S.name||'Mascota'} · nivel ${S.level}`,`🔥 Racha: ${streakNow()} días`,`🪙 Ganadas: ${S.stats.earned||0}`,`📜 Diploma: ${allMaster()?'sí':'aún no'}`];
+  const chips=[`🐾 ${S.name||'Mascota'} · nivel ${S.level}`,`🔥 Racha: ${streakNow()} días`,`💰 Ganadas: ${S.stats.earned||0}`,`📜 Diploma: ${allMaster()?'sí':'aún no'}`];
   let cx=50,cy=215;chips.forEach(c=>{x.font=`600 26px ${SANS}`;const w=x.measureText(c).width+36;if(cx+w>W-50){cx=50;cy+=62;}rr(cx,cy,w,50,25,'#ece6fb');T(c,cx+18,cy+25,26);cx+=w+14;});
   const COLS=['⚔️ Ninja','✍️ Escribe','🔢 Atrapa','🛡️ Ejército','🏆 Maestra'];
   function grid(y0,op){
@@ -2474,7 +2478,7 @@ function addXP(n){
   S.xp+=n;let up=false;
   while(S.xp>=xpNeed(S.level)){S.xp-=xpNeed(S.level);S.level++;S.coins+=10;up=true;}
   if(up){
-    sfx('level');toast(`⭐ ¡${S.name} sube al nivel ${S.level}! +10 🪙`);jump();
+    sfx('level');toast(`⭐ ¡${S.name} sube al nivel ${S.level}! +10 💰`);jump();
     for(let i=0;i<6;i++)setTimeout(()=>fxPet(pick(['🎉','✨','⭐']),100,40),i*120);
     if(stageOf(S.level)>before){applyGrow();toast(`🌱 ¡${S.name} ha crecido! Ya es ${GROW_NAME[stageOf(S.level)]}`);}
   }
@@ -2528,7 +2532,7 @@ function openShop(tab){shopTab=tab||shopTab;renderShop();}
 function renderShop(keep){
   const pn=$('#panel'),y0=keep&&pn&&pn.querySelector('.shopPrev')&&!$('#overlay').classList.contains('hidden')?pn.scrollTop:0;
   const items=shopItems(shopTab);
-  openPanel(`<div class="ghead"><b>👕 Armario</b><span>🪙 ${S.coins}</span><button class="x" data-x>✕</button></div>
+  openPanel(`<div class="ghead"><b>👕 Armario</b><span>💰 ${S.coins}</span><button class="x" data-x>✕</button></div>
     <div class="tabs">${SHOP_TABS.map(([id,l])=>`<button class="tab ${shopTab===id?'on':''}" data-t="${id}">${l}</button>`).join('')}</div>
     <div class="shopPrev"></div>
     ${shopTab==='munecos'?'<div class="sub" style="text-align:center">Domina tablas para desbloquear muñecos 🏅</div>':''}
@@ -2539,7 +2543,7 @@ function renderShop(keep){
       <div class="mrow">${ALLT.map(n=>`<div class="${isMaster(n)?'ok':''}">×${n}<small>${isMaster(n)?'🏆 Maestra':nMasterG(n)+'/4'}</small></div>`).join('')}</div>
       ${S.owned.includes('acc:capa')?`<div class="capecol">Color de la capa: ${CAPE_COLS.map(c=>`<button class="cc ${(S.capeCol||CAPE_COLS[0])===c?'on':''}" data-c="${c}" style="background:${c}" aria-label="Color"></button>`).join('')}</div>`:''}`:''}
     <div class="grid">${items.map((it,i)=>{const owned=!it.price||S.owned.includes(it.key);
-      const tag=it.locked?'🔒 '+it.lockText:it.eq?(it.toggle?'Puesto ✓ (quitar)':'Puesto ✓'):owned?'Elegir':'🪙 '+it.price;
+      const tag=it.locked?'🔒 '+it.lockText:it.eq?(it.toggle?'Puesto ✓ (quitar)':'Puesto ✓'):owned?'Elegir':'💰 '+it.price;
       return`<button class="item ${it.eq?'eq':''} ${it.locked?'locked':''}" data-i="${i}"><div class="thumb">${it.thumb}</div><div class="iname">${it.name}</div><div class="tag">${tag}</div></button>`;}).join('')}</div>`);
   $('.shopPrev').appendChild(cleanClone());
   if(y0)$('#panel').scrollTop=y0;
@@ -2552,7 +2556,7 @@ function renderShop(keep){
     if(it.locked){sfx('bad');toast('🔒 '+it.lockText);return;}
     const owned=!it.price||S.owned.includes(it.key);
     if(!owned){
-      if(S.coins<it.price){sfx('bad');toast(`Te faltan ${it.price-S.coins} monedas 🪙`);return;}
+      if(S.coins<it.price){sfx('bad');toast(`Te faltan ${it.price-S.coins} monedas 💰`);return;}
       S.coins-=it.price;S.owned.push(it.key);sfx('coin');toast(`¡Has comprado: ${it.name}!`);
     }else sfx('click');
     if(!(it.eq&&!it.toggle))it.equip();
@@ -2677,14 +2681,14 @@ function practiceAfter(r){
   (r.touched||[]).forEach(t=>touched.push(t));
   const back=[];
   touched.forEach(([op,n])=>{if(isRusty(op,n)&&!back.some(b=>b[0]===op&&b[1]===n))back.push([op,n]);tTouch(op,n);});
-  if(back.length){r.coins+=5*back.length;msgs.push(`✨ ${back.map(([op,n])=>(op==='d'?'÷':'×')+n).join(', ')} ${back.length>1?'vuelven':'vuelve'} a brillar · +${5*back.length} 🪙`);}
+  if(back.length){r.coins+=5*back.length;msgs.push(`✨ ${back.map(([op,n])=>(op==='d'?'÷':'×')+n).join(', ')} ${back.length>1?'vuelven':'vuelve'} a brillar · +${5*back.length} 💰`);}
   if(o.mode==='table'&&r.ratio>=.99&&gameT0&&m.kind){
     const base=m.kind.replace(/^d/,'');
     if(REC_T[base]){
       const t=Math.max(1,Math.round((Date.now()-gameT0)/1000)),rk=S.rec[m.kind]=S.rec[m.kind]||{},old=rk[o.n],rank=rankOf(base,t);
       if(!old||t<old){
         rk[o.n]=t;let b=old?5:0;if(rank===3&&rankOf(base,old)<3)b+=10;r.coins+=b;
-        msgs.push(`⏱️ ${old?'¡Nuevo récord!':'Tu tiempo'}: ${t} s ${RANK_E[rank]}${old?` (antes ${old} s)`:''}${b?` · +${b} 🪙`:''}${rank<3?` · 🥇 en ${REC_T[base][0]} s`:''}`);
+        msgs.push(`⏱️ ${old?'¡Nuevo récord!':'Tu tiempo'}: ${t} s ${RANK_E[rank]}${old?` (antes ${old} s)`:''}${b?` · +${b} 💰`:''}${rank<3?` · 🥇 en ${REC_T[base][0]} s`:''}`);
       }else msgs.push(`⏱️ ${t} s · Tu récord: ${old} s ${RANK_E[rankOf(base,old)]}`);
     }
   }
@@ -2906,7 +2910,7 @@ function startPenalty(op){
     const wrec=g.saves>(w.fb||0);if(wrec)w.fb=g.saves;
     const newKit=FUT_ACC.filter(a=>a.ok()).slice(before);
     const lines=[];
-    if(rec&&old>0)lines.push(`🏅 ¡Nuevo récord: ${g.saves} paradas! (antes ${old}) +10 🪙`);
+    if(rec&&old>0)lines.push(`🏅 ¡Nuevo récord: ${g.saves} paradas! (antes ${old}) +10 💰`);
     else if(rec)lines.push(`🏅 Tu primer récord: ${g.saves} paradas`);
     else if(wrec)lines.push(`📅 ¡Récord de la semana: ${g.saves} paradas!`);
     if(newKit.length)lines.push(`🎽 ¡Premio nuevo: ${newKit.map(a=>a.name).join(' y ')}! Póntelo en Armario › ⚽ Fútbol`);
@@ -3006,7 +3010,7 @@ function startBasket(op){
     if(rec&&old>0)fanfare(false);
     finishGame({title:'🏀 Baloncesto · 60 s',ratio:g.hits/Math.max(1,g.hits+g.errors),
       detail:`Puntos: <b>${g.score}</b> · Canastas: ${g.hits} · Fallos: ${g.errors}`,
-      badge:rec?(old>0?`🏅 ¡Nuevo récord: ${g.score} puntos! (antes ${old}) +10 🪙`:`🏅 Tu primer récord: ${g.score} puntos`):null,
+      badge:rec?(old>0?`🏅 ¡Nuevo récord: ${g.score} puntos! (antes ${old}) +10 💰`:`🏅 Tu primer récord: ${g.score} puntos`):null,
       note:rec?'':`Tu récord: ${old} puntos`,
       coins,fun:18,xp:10+Math.floor(g.score/4),touched:g.touched,meta:{kind:'basket',opt:{mode:'fut'}},
       again:()=>startBasket(op),menu:openBasket,menuLabel:'📋 Menú'});
@@ -3064,7 +3068,7 @@ const QUIRKS={
   rascar(){qStart(1800);setTempFace('happy',1000);qFx('scratch',900);sfx('scratch');say('Qué picazón… 😖',1800);},
   olor(){qStart(3600);const sv=$('#petSvg');sv.classList.add('stinkon');setTempFace('peste',3200);sfx('buah');say('¡Buah, qué peste! 🤢 ¡Necesito un baño!',3200);setTimeout(()=>sv.classList.remove('stinkon'),3200);},
   mosca(){qStart(4200);const sv=$('#petSvg'),hf=$('#headFly'),ey=$('#eyesOpen');hf.classList.remove('hide');sv.classList.add('flyland');ey.classList.add('lookup');sfx('buzz');say('Eh… ¿qué hay en mi cabeza? 👀',2800);
-    setTimeout(()=>{hf.classList.add('hide');sv.classList.remove('flyland');ey.classList.remove('lookup');fxPet('🪰',110,30);},3600);},
+    setTimeout(()=>{hf.classList.add('hide');sv.classList.remove('flyland');ey.classList.remove('lookup');fxPet('🦟',110,30);},3600);},
   bostezo(){const moco=Math.random()<.45;qStart(moco?4800:2600);setTempFace('yawn',2000);sfx('yawn');say('¡Aaaaah! 🥱',1800);
     if(moco){const sv=$('#petSvg');setTimeout(()=>{sv.classList.add('snot');setTimeout(()=>sfx('pop'),2000);setTimeout(()=>sv.classList.remove('snot'),2400);},2000);}},
   cabeceo(){qStart(3200);setTempFace('sleep',1900);qFx('nod',2600);setTimeout(()=>{sfx('boing');say('¡No estaba dormido! 😳',2200);},2300);},
@@ -3097,6 +3101,7 @@ function burpAct(){
 function tick(){
   const now=Date.now(),m=(now-lastTick)/60000;lastTick=now;
   decay(m,false);touchBudget=Math.min(15,touchBudget+m*6);tickCount++;nagCount++;
+  if(tickCount%3===0&&room==='cocina'&&!busy&&!classMode&&!overlayOpen()&&breadSig()!==lastBreadSig)renderActions();
   if(S.sleeping&&S.needs.energia>=100&&!classMode)wake('¡Buenos días! He dormido genial ☀️');
   if(S.sleeping&&room==='dormitorio'&&tickCount%2===0)fxPet('💤',140,40);
   if(S.sleeping&&tickCount%20===0&&!overlayOpen()&&!classMode)sleepTalk();
@@ -3187,14 +3192,14 @@ function gradCheck(){try{
   setTimeout(()=>{if(game||!$('#overlay').classList.contains('hidden'))return;sfx('level');
     openPanel(`<div class="ghead"><b>🎉 ¡Enhorabuena!</b><button class="x" data-x>✕</button></div>
       <div class="sub" style="text-align:center;font-size:1.1em">¡Has dominado las tablas de <b>multiplicar</b> y <b>dividir</b>! 📜</div>
-      <div class="sub">Ahora puedes:<br>🔋 Usar el botón <b>Rellenar todo</b>: llena las barras de comida, limpieza, sueño y diversión, y te da 999999 🪙.<br>🏟️ Entrar al <b>estadio</b> y jugar a ⚽ Portero y 🏀 Baloncesto.${CLOUD_AUTO?'':'<br>🏆 Competir en el <b>ranking</b> de todas las clases.'}</div>
+      <div class="sub">Ahora puedes:<br>🔋 Usar el botón <b>Rellenar todo</b>: llena las barras de comida, limpieza, sueño y diversión, y te da 999999 💰.<br>🏟️ Entrar al <b>estadio</b> y jugar a ⚽ Portero y 🏀 Baloncesto.${CLOUD_AUTO?'':'<br>🏆 Competir en el <b>ranking</b> de todas las clases.'}</div>
       <div class="btns"><button class="btn primary" data-x>¡Genial!</button></div>`);},900);
 }catch(e){}}
 $('#godBtn').onclick=()=>{
   if(!cloudGod){   // alumnado que ha completado × y ÷: rellena barras y monedas
     NEEDS.forEach(k=>{S.needs[k]=100;});S.coins=999999;S.sickUntil=0;cloudSig=null;
     if(S.sleeping)wake('¡Listo! Todo rellenado ☀️');
-    sfx('level');clearTempFace();refreshFace();updateUI();save();toast('🔋 ¡Barras llenas y 999999 🪙!');return;
+    sfx('level');clearTempFace();refreshFace();updateUI();save();toast('🔋 ¡Barras llenas y 999999 💰!');return;
   }
   godApply();cloudSig=null;
   if(S.sleeping)wake('¡Listo! Todo rellenado ☀️');
